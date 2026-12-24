@@ -760,6 +760,35 @@ public class MapTest {
   }
 
   @Test
+  public void testComplexKeysSerializationSpecialFloatingPoint() {
+    Gson gson =
+        new GsonBuilder()
+            .enableComplexMapKeySerialization()
+            .serializeSpecialFloatingPointValues()
+            .create();
+
+    Type simpleKeyType = new TypeToken<Map<Double, Double>>() {}.getType();
+    Map<Double, Double> simpleKeyMap = Collections.singletonMap(Double.NaN, Double.NaN);
+    assertThat(gson.toJson(simpleKeyMap, simpleKeyType)).isEqualTo("{\"NaN\":NaN}");
+
+    Type complexKeyType = new TypeToken<Map<List<Double>, Double>>() {}.getType();
+    Map<List<Double>, Double> complexKeyMap =
+        Collections.singletonMap(
+            Arrays.asList(1.5, Double.NEGATIVE_INFINITY), Double.POSITIVE_INFINITY);
+    assertThat(gson.toJson(complexKeyMap, complexKeyType))
+        .isEqualTo("[[[1.5,-Infinity],Infinity]]");
+  }
+
+  @Test
+  public void testComplexKeysSerializationSpecialFloatingPointNotAllowed() {
+    Type type = new TypeToken<Map<Double, Integer>>() {}.getType();
+    Map<Double, Integer> map = Collections.singletonMap(Double.NaN, 1);
+
+    Gson gson = new GsonBuilder().enableComplexMapKeySerialization().create();
+    assertThrows(IllegalArgumentException.class, () -> gson.toJson(map, type));
+  }
+
+  @Test
   public void testComplexKeysDeserialization() {
     String json = "{'2,3':'a','5,7':'b'}";
     Type type = new TypeToken<Map<Point, String>>() {}.getType();

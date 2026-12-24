@@ -258,7 +258,11 @@ public final class MapTypeAdapterFactory implements TypeAdapterFactory {
 
       List<V> values = new ArrayList<>(map.size());
       for (Map.Entry<K, V> entry : map.entrySet()) {
-        JsonElement keyElement = keyTypeAdapter.toJsonTree(entry.getKey());
+        // Don't use `TypeAdapter#toJsonTree`, it would ignore the strictness of `out`
+        JsonTreeWriter keyWriter = new JsonTreeWriter();
+        keyWriter.setStrictness(out.getStrictness());
+        keyTypeAdapter.write(keyWriter, entry.getKey());
+        JsonElement keyElement = keyWriter.get();
         keys.add(keyElement);
         values.add(entry.getValue());
         hasComplexKeys |= keyElement.isJsonArray() || keyElement.isJsonObject();
