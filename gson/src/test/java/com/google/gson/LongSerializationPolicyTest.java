@@ -17,7 +17,10 @@
 package com.google.gson;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicLongArray;
 import org.junit.Test;
 
 /**
@@ -82,5 +85,24 @@ public class LongSerializationPolicyTest {
 
     Gson gson = new GsonBuilder().setLongSerializationPolicy(policy).create();
     assertThat(gson.toJson(null, Long.class)).isEqualTo("null");
+  }
+
+  @Test
+  public void testInvalidLongDeserialization() {
+    for (LongSerializationPolicy policy : LongSerializationPolicy.values()) {
+      Gson gson = new GsonBuilder().setLongSerializationPolicy(policy).create();
+
+      assertInvalidLong(gson, "\"abc\"", long.class);
+      assertInvalidLong(gson, "\"\"", Long.class);
+      assertInvalidLong(gson, "1.5", Long.class);
+      assertInvalidLong(gson, "\"abc\"", AtomicLong.class);
+      assertInvalidLong(gson, "[\"abc\"]", AtomicLongArray.class);
+    }
+  }
+
+  private static void assertInvalidLong(Gson gson, String json, Class<?> type) {
+    JsonSyntaxException e =
+        assertThrows(JsonSyntaxException.class, () -> gson.fromJson(json, type));
+    assertThat(e).hasCauseThat().isInstanceOf(NumberFormatException.class);
   }
 }
